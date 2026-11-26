@@ -144,6 +144,18 @@ test("a radio without a management address does not receive a made-up default", 
   expect(screen.getByLabelText("IP de gerenciamento").value).toBe("");
 });
 
+test("visual channel choices retain the detected width and only prepare a reviewed change", async () => {
+  const user = userEvent.setup();
+  render(<RadioLink connection={connection} device={{ ...demoDevice({ host: "demo" }), demo_mode: false }} {...callbacks()} />);
+  await user.click(screen.getByRole("button", { name: "Ajustar somente este rádio" }));
+  expect(screen.getByRole("radio", { name: "20 MHz" }).checked).toBe(true);
+  await user.click(screen.getByRole("radio", { name: "20/40 MHz" }));
+  await user.click(screen.getByRole("button", { name: "Revisar alterações" }));
+  await screen.findByRole("heading", { name: "Revise antes de confirmar" });
+  expect(api.previewLinkConfiguration.mock.lastCall[1].channel_width).toBe("20/40mhz");
+  expect(api.applyLinkConfiguration).not.toHaveBeenCalled();
+});
+
 test.each(["SSID", "Nova senha WPA2 (opcional)"])("Station sessions reject changes to the AP's %s", async (field) => {
   const user = userEvent.setup();
   render(<LinkConfiguration connection={connection} device={{ ...demoDevice({ host: "demo" }), demo_mode: false }}

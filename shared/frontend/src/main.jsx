@@ -14,10 +14,11 @@ if (isDesktopRuntime()) {
 }
 
 document.title = workspace.title;
+document.documentElement.dataset.workspace = workspace.id;
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <DesktopTitleBar />
+    <DesktopTitleBar workspace={workspace.id} />
     <div className="app-viewport">
       <App workspace={workspace} />
     </div>

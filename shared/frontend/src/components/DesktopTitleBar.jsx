@@ -1,6 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 import orionMark from "../assets/orion-mark.svg";
+import orionMarkLight from "../assets/orion-mark-light.svg";
 import { isDesktopRuntime } from "../services/runtime.js";
 
 function WindowIcon({ children }) {
@@ -11,7 +12,7 @@ function WindowIcon({ children }) {
   );
 }
 
-export default function DesktopTitleBar() {
+export default function DesktopTitleBar({ workspace }) {
   if (!isDesktopRuntime()) return null;
 
   const appWindow = getCurrentWindow();
@@ -34,7 +35,7 @@ export default function DesktopTitleBar() {
       onMouseDown={handleTitleBarMouseDown}
     >
       <div className="desktop-titlebar__brand" data-tauri-drag-region>
-        <img alt="" aria-hidden="true" data-tauri-drag-region src={orionMark} />
+        <img alt="" aria-hidden="true" data-tauri-drag-region src={workspace === "radios" ? orionMarkLight : orionMark} />
         <span data-tauri-drag-region>ORION Field</span>
       </div>
 

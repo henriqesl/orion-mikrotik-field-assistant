@@ -1,7 +1,9 @@
+@import "./light.css";
+
 /* Radio workspace: compact instrument panels, shared ORION palette. */
 .page--radios {
   --radio-radius: 12px;
-  --radio-inset: #0a1523;
+  --radio-inset: #f7f9fc;
   width: min(1240px, calc(100% - 2.5rem));
   padding-top: 1.5rem;
 }

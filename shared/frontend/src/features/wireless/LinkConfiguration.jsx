@@ -566,7 +566,8 @@ function LinkConfiguration({
           </fieldset>
         )}
 
-        <div className="configuration-grid">
+        <div className={`configuration-grid${guided ? " radio-settings-grid" : ""}`}>
+          {guided && <div className="radio-settings-heading"><Icon name="radio" /><strong>Rede sem fio</strong></div>}
           <label className="field">
             <span>Nome do equipamento</span>
             <input name="identity" onChange={updateField} required value={form.identity} />
@@ -589,6 +590,7 @@ function LinkConfiguration({
               value={form.passphrase}
             />
           </label>
+          {guided && <div className="radio-settings-heading"><Icon name="signal" /><strong>Canal de rádio</strong></div>}
           <div className="field">
             <span>Frequência (MHz)</span>
             <div className="number-stepper">
@@ -606,16 +608,24 @@ function LinkConfiguration({
               <button aria-label="Aumentar frequência em 5 MHz" onClick={() => adjustFrequency(5)} type="button">+</button>
             </div>
           </div>
-          <label className="field">
+          {guided ? <fieldset className="radio-channel-options">
+            <legend>Largura do canal</legend>
+            <div>{[["", "Manter atual"], ["20mhz", "20 MHz"], ["20/40mhz", "20/40 MHz"]].map(([value, label]) => <label key={value}>
+              <input type="radio" name="channel_width" value={value} checked={form.channel_width === value} onChange={updateField} />
+              <span><Icon name={value === "" ? "refresh" : "signal"} /><strong>{label}</strong></span>
+            </label>)}</div>
+          </fieldset> : <label className="field">
             <span>Largura do canal</span>
             <select name="channel_width" onChange={updateField} value={form.channel_width}>
               <option value="">Manter largura atual</option>
               <option value="20mhz">20 MHz — mais estável</option>
               <option value="20/40mhz">20/40 MHz — mais capacidade</option>
             </select>
-          </label>
+          </label>}
+          <label className="field"><span>País regulatório</span><select name="country" onChange={updateField} value={form.country}><option value="">Manter país do MikroTik</option><option value="Brazil">Brasil</option></select></label>
           {(isRadioDevice || form.manage_topology) && (
             <>
+              {guided && <div className="radio-settings-heading"><Icon name="ethernet" /><strong>Acesso ao rádio</strong></div>}
               <label className="field">
                 <span>IP de gerenciamento</span>
                 <input
@@ -639,7 +649,6 @@ function LinkConfiguration({
               </label>
             </>
           )}
-          <label className="field"><span>País regulatório</span><select name="country" onChange={updateField} value={form.country}><option value="">Manter país do MikroTik</option><option value="Brazil">Brasil</option></select></label>
         </div>
 
         {(isRadioDevice || form.manage_topology) && (

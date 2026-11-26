@@ -7,6 +7,7 @@ import UpdateNotice from "./components/UpdateNotice.jsx";
 import { discoverDevice } from "./services/api.js";
 import { apiUrl, isDesktopRuntime } from "./services/runtime.js";
 import orionMark from "./assets/orion-mark.svg";
+import orionMarkLight from "./assets/orion-mark-light.svg";
 import { sameDevice } from "./services/deviceIdentity.js";
 import { sessionSummary } from "./features/wireless/sessionSummary.js";
 import Icon from "./components/Icon.jsx";
@@ -362,7 +363,7 @@ function App({ workspace }) {
       <header className="app-header">
         <section className="hero">
           <div className="brand-mark">
-            <img alt="" aria-hidden="true" src={orionMark} />
+            <img alt="" aria-hidden="true" src={workspace.id === "radios" ? orionMarkLight : orionMark} />
           </div>
 
           <div>

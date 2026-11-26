@@ -2,6 +2,8 @@
 
 A local workspace for one AP and one or more MikroTik Stations, with three tabs: Equipment, Link and Tests. RouterBoard network and LoRa tools remain in their [separate workspace](../routerboards/README.md).
 
+The radio workspace uses a light interface with blue accents. Wireless settings are grouped into network, channel and management access; channel width is an explicit visual choice, included in the normal review before any write.
+
 ## Start and connect
 
 Follow the [root setup](../README.md), then run `start-orion.cmd`. For frontend development, run `npm run dev` in `shared/frontend` and open `http://localhost:5174`. Enter `demo` to explore without hardware; demo mode does not apply changes.
