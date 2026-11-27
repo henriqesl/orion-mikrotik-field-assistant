@@ -11,8 +11,8 @@ export default {
   title: "ORION — Rádios",
   components: { ConnectionForm, LinkConfiguration, AlignmentMonitor, Overview, ConnectionHelp, LinkValidation },
   tabs: [
-    { id: "routeros", label: "Equipamento" },
-    { id: "configuration", label: "Enlace", capability: "wifi" },
-    { id: "tests", label: "Testes" },
+    { id: "routeros", label: "Rádio", icon: "radio" },
+    { id: "configuration", label: "Configurar", icon: "settings", capability: "wifi" },
+    { id: "tests", label: "Testes", icon: "activity" },
   ],
 };

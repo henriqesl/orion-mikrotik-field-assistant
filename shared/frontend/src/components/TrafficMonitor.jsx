@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { getInterfaceTraffic } from "../services/api.js";
+import Icon from "./Icon.jsx";
 
 const SAMPLE_INTERVAL_MS = 2_000;
 const SAMPLE_WINDOW = 10;
@@ -22,7 +23,7 @@ function summarize(samples, key) {
   };
 }
 
-export default function TrafficMonitor({ connection, device, enabled }) {
+export default function TrafficMonitor({ connection, device, enabled, compact = false }) {
   const interfaces = useMemo(() => [
     ...device.ethernet_interfaces,
     ...device.wifi_interfaces,
@@ -75,8 +76,10 @@ export default function TrafficMonitor({ connection, device, enabled }) {
     <section className="traffic-monitor" aria-labelledby="traffic-title">
       <header>
         <div>
-          <p className="card-kicker">Tráfego real</p>
-          <h3 id="traffic-title">Uso atual da interface</h3>
+          {!compact && <p className="card-kicker">Tráfego real</p>}
+          <h3 id="traffic-title" className={compact ? "radio-icon-label" : undefined}>
+            {compact && <Icon name="activity" />}{compact ? "Tráfego agora" : "Uso atual da interface"}
+          </h3>
         </div>
         <label className="field traffic-interface-select">
           <span>Interface</span>

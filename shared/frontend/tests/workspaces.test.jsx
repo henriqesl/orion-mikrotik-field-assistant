@@ -42,9 +42,10 @@ async function connect(workspace = radios) {
 test("radios exclude network and LoRa panels", async () => {
   const user = await connect();
   expect(screen.getAllByRole("tab")).toHaveLength(3);
-  expect(screen.getByRole("tab", { name: "Equipamento" })).toBeTruthy();
-  await user.click(screen.getByRole("tab", { name: "Enlace" }));
-  expect(screen.getByRole("tabpanel", { name: "Enlace" }).hidden).toBe(false);
+  expect(screen.getByRole("heading", { name: "ORION Rádios" }).querySelector("svg")).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "Rádio" })).toBeTruthy();
+  await user.click(screen.getByRole("tab", { name: "Configurar" }));
+  expect(screen.getByRole("tabpanel", { name: "Configurar" }).hidden).toBe(false);
   expect(screen.queryByText("Editor de rede de teste")).toBeNull();
   expect(screen.queryByText("Editor LoRa de teste")).toBeNull();
   await user.click(screen.getByRole("button", { name: "Desconectar" }));
@@ -63,15 +64,15 @@ test("routerboards retain network and LoRa panels", async () => {
 test("devices without Wi-Fi cannot open link configuration", async () => {
   discoverDevice.mockResolvedValue({ ...demoDevice({ host: "demo-router" }), wifi_interfaces: [] });
   await connect();
-  expect(screen.getByRole("tab", { name: /Enlace/ }).disabled).toBe(true);
+  expect(screen.getByRole("tab", { name: /Configurar/ }).disabled).toBe(true);
   expect(screen.queryByText("Editor de enlace de teste")).toBeNull();
 });
 
 test("radio overview shortcuts open the corresponding workspace tab", async () => {
   const user = await connect(radios);
   await user.click(screen.getByRole("button", { name: "Configurar enlace" }));
-  expect(screen.getByRole("tab", { name: "Enlace" }).getAttribute("aria-selected")).toBe("true");
-  await user.click(screen.getByRole("tab", { name: "Equipamento" }));
+  expect(screen.getByRole("tab", { name: "Configurar" }).getAttribute("aria-selected")).toBe("true");
+  await user.click(screen.getByRole("tab", { name: "Rádio" }));
   await user.click(screen.getByRole("button", { name: "Testar comunicação" }));
   expect(screen.getByRole("tab", { name: "Testes" }).getAttribute("aria-selected")).toBe("true");
 });
@@ -91,10 +92,10 @@ test("polling another device at the same IP locks configuration until identity i
   discoverDevice.mockResolvedValue(other);
   await user.click(screen.getByRole("tab", { name: "Testes" }));
   await user.click(screen.getByRole("button", { name: "Atualizar associação" }));
-  expect(screen.getByRole("tab", { name: /Enlace/ }).disabled).toBe(true);
-  expect(screen.getByRole("tab", { name: "Equipamento" }).getAttribute("aria-selected")).toBe("true");
+  expect(screen.getByRole("tab", { name: /Configurar/ }).disabled).toBe(true);
+  expect(screen.getByRole("tab", { name: "Rádio" }).getAttribute("aria-selected")).toBe("true");
   discoverDevice.mockResolvedValue(original);
   await user.click(screen.getByRole("tab", { name: "Testes" }));
   await user.click(screen.getByRole("button", { name: "Atualizar associação" }));
-  expect(screen.getByRole("tab", { name: "Enlace" }).disabled).toBe(false);
+  expect(screen.getByRole("tab", { name: "Configurar" }).disabled).toBe(false);
 });

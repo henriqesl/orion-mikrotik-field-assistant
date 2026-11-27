@@ -10,6 +10,7 @@ import {
 } from "../services/api.js";
 import { isDesktopRuntime } from "../services/runtime.js";
 import { withTls, needsCertificateAcknowledgement } from "../services/connectionSecurity.js";
+import Icon from "./Icon.jsx";
 
 const INITIAL_FORM = {
   host: "192.168.88.1",
@@ -49,7 +50,7 @@ function suggestedManagementAddress(adapter) {
   return `${octets[0]}.${octets[1]}.${octets[2]}.${routerHost}/24`;
 }
 
-function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnect, initialHost = INITIAL_FORM.host, title = "Dados de acesso", children }) {
+function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnect, initialHost = INITIAL_FORM.host, title = "Dados de acesso", radioMode = false, children }) {
   const [insecureAccepted, setInsecureAccepted] = useState(false);
   const [form, setForm] = useState(() => ({ ...INITIAL_FORM, host: initialHost }));
   const [lanDiscovery, setLanDiscovery] = useState({ status: "listening", devices: [] });
@@ -111,9 +112,9 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
       && preparedDevice.ip_address !== "0.0.0.0"
     ) {
       setWinboxMessageKind("success");
-      setWinboxMessage(`IP anunciado: ${preparedDevice.ip_address}. Selecione Usar no ORION para acessar.`);
+      setWinboxMessage(`IP anunciado: ${preparedDevice.ip_address}. Selecione ${radioMode ? "Usar IP" : "Usar no ORION"} para acessar.`);
     }
-  }, [macPreparation, lanDiscovery.devices]);
+  }, [macPreparation, lanDiscovery.devices, radioMode]);
 
   function invalidateBootstrap() {
     bootstrapRevision.current += 1;
@@ -152,7 +153,7 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (connecting.current || isLoading || bootstrapBusy || bootstrapApplying) return;
+    if (connecting.current || isLoading || bootstrapBusy || bootstrapApplying || (radioMode && macPreparation)) return;
     if (needsCertificateAcknowledgement(form, insecureAccepted)) {
       setEndpointMessage("Mantenha a validação do certificado ou confirme explicitamente a exceção de bancada.");
       return;
@@ -160,7 +161,8 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
 
     if (/^\s*\d{1,3}(?:\.\d{1,3}){3}:\d+\s*$/.test(form.host)) {
       setEndpointMessage(
-        "Informe somente o IP nesse campo. A porta externa da API fica em Opções avançadas → Porta da API.",
+        radioMode ? "Informe somente o IP. Ajuste a porta da API em Porta da API e TLS."
+          : "Informe somente o IP nesse campo. A porta externa da API fica em Opções avançadas → Porta da API.",
       );
       return;
     }
@@ -407,12 +409,15 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
   </>;
 
   return (
-    <form className="connection-form" onSubmit={handleSubmit}>
+    <form className="connection-form" onSubmit={handleSubmit} onInvalidCapture={radioMode ? (event) => {
+      const details = event.target.closest("details");
+      if (details) details.open = true;
+    } : undefined}>
       <fieldset className="connection-fields" disabled={bootstrapApplying || isLoading || isConnecting}>
       <div className="section-heading">
         <div>
-          <p className="card-kicker">Conectar ao equipamento</p>
-          <h2>{title}</h2>
+          {!radioMode && <p className="card-kicker">Conectar ao equipamento</p>}
+          <h2 className={radioMode ? "radio-icon-label" : undefined}>{radioMode && <Icon name="link" />}{title}</h2>
         </div>
       </div>
 
@@ -421,14 +426,14 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
       {fieldSession && (
         <aside className="field-session-banner" role="status">
           <div>
-            <span>Sessão temporária de enlace</span>
+            <span>{radioMode ? "Configuração do enlace" : "Sessão temporária de enlace"}</span>
             <strong>
               {fieldSession.next_role === "station"
-                ? "Conecte agora o equipamento que será a Station"
+                ? (radioMode ? "Conecte o próximo rádio (Station)" : "Conecte agora o equipamento que será a Station")
                 : fieldSession.next_role === "complete" ? "Configuração conferida. Reconecte um dos rádios para testar o enlace"
                 : "Conecte o equipamento que será o AP"}
             </strong>
-            <small>{fieldSession.ssid} · os dados serão descartados ao encerrar a sessão</small>
+            <small>{fieldSession.ssid}{!radioMode && " · os dados serão descartados ao encerrar a sessão"}</small>
           </div>
           <button onClick={onClearFieldSession} type="button">Encerrar sessão</button>
         </aside>
@@ -437,10 +442,13 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
       <section className="lan-discovery" aria-labelledby="lan-discovery-title">
         <header>
           <div>
-            <strong id="lan-discovery-title">MikroTiks na rede</strong>
-            <span>Equipamentos encontrados na rede local</span>
+            <strong id="lan-discovery-title" className={radioMode ? "radio-icon-label" : undefined}>
+              {radioMode && <Icon name="network" />}{radioMode ? "Equipamentos na rede" : "MikroTiks na rede"}
+            </strong>
+            {!radioMode && <span>Equipamentos encontrados na rede local</span>}
           </div>
           <button disabled={isLoading || isDiscovering} onClick={refreshLanDevices} type="button">
+            {radioMode && <Icon name="refresh" />}
             {isDiscovering ? "Buscando…" : "Atualizar"}
           </button>
         </header>
@@ -449,9 +457,10 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
           <div className="lan-device-list">
             {lanDiscovery.devices.map((device) => {
               const hasUsableIp = device.ip_address && device.ip_address !== "0.0.0.0";
+              const isSelected = selectedDevice?.mac_address === device.mac_address && selectedDevice?.ip_address === device.ip_address;
               return (
                 <article
-                  className={selectedDevice?.mac_address === device.mac_address && selectedDevice.ip_address === device.ip_address
+                  className={isSelected
                     ? "lan-device lan-device--selected"
                     : "lan-device"}
                   key={device.mac_address}
@@ -469,11 +478,12 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
                       <button
                         className="lan-device__primary-action"
                         disabled={isLoading || bootstrapBusy}
-                        aria-pressed={selectedDevice?.mac_address === device.mac_address && selectedDevice.ip_address === device.ip_address}
+                        aria-pressed={isSelected}
                         onClick={() => useDeviceIp(device)}
                         type="button"
                       >
-                        {selectedDevice?.mac_address === device.mac_address && selectedDevice.ip_address === device.ip_address ? "Selecionado" : "Usar no ORION"}
+                        {radioMode && <Icon name={isSelected ? "check" : "arrow"} />}
+                        {isSelected ? "Selecionado" : radioMode ? "Usar IP" : "Usar no ORION"}
                       </button>
                     )}
                     <button
@@ -495,7 +505,8 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
           <p className="lan-discovery__empty" role="status">
             {isDiscovering ? "Buscando equipamentos na rede local…"
               : discoveryError ? "Descoberta indisponível. Você ainda pode informar o IP."
-                : "Nenhum equipamento anunciado até agora. A busca continua; se souber o IP, informe abaixo."}
+                : radioMode ? "Nenhum equipamento encontrado. Se souber o IP, informe abaixo."
+                  : "Nenhum equipamento anunciado até agora. A busca continua; se souber o IP, informe abaixo."}
           </p>
         )}
 
@@ -508,7 +519,9 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
                     {preparedDevice.identity || preparedDevice.mac_address}
                   </strong>
                 </div>
-                <button onClick={() => { setMacPreparation(""); adapterGeneration.current += 1; setAdaptersLoading(false); invalidateBootstrap(); }} type="button">Fechar</button>
+                <button onClick={() => { setMacPreparation(""); adapterGeneration.current += 1; setAdaptersLoading(false); invalidateBootstrap(); }} type="button">
+                  {radioMode ? "Voltar ao acesso por IP" : "Fechar"}
+                </button>
               </header>
 
               <div className="form-grid">{credentials}</div>
@@ -635,14 +648,15 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
         )}
       </section>
 
+      {(!radioMode || !preparedDevice) && <>
       {selectedDevice ? (
         <aside className="connection-target" aria-label="Equipamento selecionado" role="status">
           <strong>{selectedDevice.identity || "MikroTik"}</strong>
           <span>{selectedDevice.board || selectedDevice.platform || "Modelo não informado"} · {selectedDevice.ip_address}</span>
           <span>MAC {selectedDevice.mac_address}</span>
-          <small>Selecionado para acesso. Informe as credenciais deste equipamento.</small>
+          {!radioMode && <small>Selecionado para acesso. Informe as credenciais deste equipamento.</small>}
         </aside>
-      ) : <div className="connection-selection-hint">
+      ) : !radioMode && <div className="connection-selection-hint">
         <span>1</span>
         <strong>Escolha acima ou informe o IP</strong>
         <b>2</b>
@@ -655,7 +669,7 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
         <label className="field field--wide">
           <span>Endereço IP</span>
           <input
-            autoFocus
+            autoFocus={!radioMode}
             inputMode="decimal"
             name="host"
             onChange={updateField}
@@ -671,7 +685,7 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
 
       <details className="advanced-options">
         <summary>
-          <span>Opções avançadas</span>
+          <span>{radioMode && <Icon name="settings" />}{radioMode ? "Porta da API e TLS" : "Opções avançadas"}</span>
           <small>
             {form.use_tls ? `API-SSL · porta ${form.port}` : `API · porta ${form.port}`}
           </small>
@@ -733,9 +747,17 @@ function ConnectionForm({ fieldSession, isLoading, onClearFieldSession, onConnec
         <p className="security-note" role="alert">{endpointMessage}</p>
       )}
 
+      {radioMode && <details className="radio-inline-help">
+        <summary><Icon name="info" /> O rádio não apareceu?</summary>
+        <p>Confira a alimentação e o cabo. A descoberta pode estar desativada; se souber o IP, informe acima.</p>
+        <p>Se o rádio aparecer sem IP anunciado, use <strong>Preparar por MAC</strong> ou informe o IP conhecido.</p>
+      </details>}
+
       <button className="primary-button" disabled={isLoading || isConnecting || bootstrapBusy} type="submit">
-        {isLoading ? "Conectando…" : "Conectar e identificar"}
+        {radioMode && <Icon name="link" />}
+        {isLoading || isConnecting ? "Conectando…" : radioMode ? "Conectar" : "Conectar e identificar"}
       </button>
+      </>}
       </fieldset>
     </form>
   );

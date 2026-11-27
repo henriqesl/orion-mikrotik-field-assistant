@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   applyLinkConfiguration,
@@ -94,6 +94,8 @@ function LinkConfiguration({
 }) {
   const isRadioDevice = Boolean(device.radio_device);
   const [step, setStep] = useState(1);
+  const heading = useRef(null);
+  const previousStep = useRef(step);
   const [startSessionOnReview, setStartSessionOnReview] = useState(false);
   const previewRequest = useRef(null);
   const defaults = useMemo(
@@ -118,14 +120,23 @@ function LinkConfiguration({
     const mac = wifi.mac_address?.toUpperCase();
     return mac && [fieldSession.ap_bssid, ...(fieldSession.stations || [])].some((value) => value?.toUpperCase() === mac);
   });
+  const automaticRole = guided && (startSessionOnReview || Boolean(fieldSession) || form.link_scenario === "existing");
+  const roleLabel = form.role === "ap" ? "AP" : "Station";
+  const multipleInterfaces = device.wifi_interfaces.length > 1;
+
+  useEffect(() => {
+    if (guided && previousStep.current !== step && !heading.current?.closest("[hidden]")) heading.current?.focus();
+    previousStep.current = step;
+  }, [guided, step]);
 
   function updateField(event) {
     const { checked, name, type, value } = event.target;
-    if (name === "role" || name === "wifi_interface") setStartSessionOnReview(false);
+    if (name === "role" || (!guided && name === "wifi_interface")) setStartSessionOnReview(false);
     setForm((current) => ({
       ...current,
       ...(name === "wifi_interface" ? initialConfiguration(device, fieldSession, value) : {}),
       ...(name === "wifi_interface" ? { link_scenario: current.link_scenario, ...(current.link_scenario === "existing" ? { role: "station" } : {}) } : {}),
+      ...(guided && startSessionOnReview && !fieldSession && name === "wifi_interface" ? { role: "ap" } : {}),
       [name]: type === "checkbox" ? checked : value,
       ...(name === "ap_lock_action" && value !== "lock" ? { ap_bssid: "" } : {}),
       ...(name === "role" ? { ap_lock_action: "preserve", ap_bssid: "" } : {}),
@@ -383,26 +394,154 @@ function LinkConfiguration({
     }
   }
 
+  function goBack() {
+    setPreview(null);
+    previewRequest.current = null;
+    setConfirmation("");
+    setErrorMessage("");
+    setStep((current) => current - 1);
+  }
+
+  const accessPointSelector = form.role === "station" && (!guided || step === 2) && <AccessPointSelector
+    connection={connection} wifiInterface={form.wifi_interface} action={form.ap_lock_action} bssid={form.ap_bssid}
+    busy={isPreviewing || isApplying} onChange={updateField} onSelect={selectAccessPoint}
+    onScanning={(active) => { setIsScanning(active); if (active) onApplyStart(); else onApplyEnd?.(); }}
+    refreshKey={result?.backup_file} />;
+
+  const manageNetwork = isRadioDevice || form.manage_topology;
+  const basicFields = <>
+    <label className="field">
+      <span>{guided ? "Nome do rádio" : "Nome do equipamento"}</span>
+      <input name="identity" onChange={updateField} required value={form.identity} />
+    </label>
+    <label className="field">
+      <span>SSID</span>
+      <input maxLength="32" name="ssid" onChange={updateField} required value={form.ssid} />
+    </label>
+    <label className="field">
+      <span>{startSessionOnReview && !fieldSession ? "Senha do enlace" : "Nova senha WPA2 (opcional)"}</span>
+      <input
+        autoComplete="new-password"
+        minLength="8"
+        maxLength="63"
+        required={startSessionOnReview && !fieldSession}
+        name="passphrase"
+        onChange={updateField}
+        placeholder="Vazio mantém a segurança atual"
+        type="password"
+        value={form.passphrase}
+      />
+    </label>
+  </>;
+  const channelFields = <>
+    <div className="field">
+      <span>Frequência (MHz)</span>
+      <div className="number-stepper">
+        <button aria-label="Diminuir frequência em 5 MHz" onClick={() => adjustFrequency(-5)} type="button">−</button>
+        <input
+          aria-label="Frequência em MHz"
+          max="7100"
+          min="2000"
+          name="frequency_mhz"
+          onChange={updateField}
+          placeholder="Manter frequência atual / automática"
+          type="number"
+          value={form.frequency_mhz}
+        />
+        <button aria-label="Aumentar frequência em 5 MHz" onClick={() => adjustFrequency(5)} type="button">+</button>
+      </div>
+    </div>
+    {guided ? <fieldset className="radio-channel-options">
+      <legend>Largura do canal</legend>
+      <div>{[["", "Manter atual"], ["20mhz", "20 MHz"], ["20/40mhz", "20/40 MHz"]].map(([value, label]) => <label key={value}>
+        <input type="radio" name="channel_width" value={value} checked={form.channel_width === value} onChange={updateField} />
+        <span><Icon name={value === "" ? "refresh" : "signal"} /><strong>{label}</strong></span>
+      </label>)}</div>
+    </fieldset> : <label className="field">
+      <span>Largura do canal</span>
+      <select name="channel_width" onChange={updateField} value={form.channel_width}>
+        <option value="">Manter largura atual</option>
+        <option value="20mhz">20 MHz — mais estável</option>
+        <option value="20/40mhz">20/40 MHz — mais capacidade</option>
+      </select>
+    </label>}
+    <label className="field"><span>País regulatório</span><select name="country" onChange={updateField} value={form.country}><option value="">Manter país do MikroTik</option><option value="Brazil">Brasil</option></select></label>
+  </>;
+  const suggestedStationIp = fieldSession?.next_role === "station" && Boolean(form.management_ip)
+    && form.management_ip === fieldSession.station_management_ip;
+  const managementAddress = manageNetwork && (
+    <label className="field">
+      <span>IP de gerenciamento</span>
+      <input
+        name="management_ip"
+        aria-label="IP de gerenciamento"
+        aria-describedby={suggestedStationIp ? "station-ip-suggestion" : undefined}
+        onChange={updateField}
+        placeholder="Ex.: 192.168.88.2/24"
+        required
+        value={form.management_ip}
+      />
+      {suggestedStationIp && <small id="station-ip-suggestion">IP sugerido para este rádio. Confirme se está livre na rede antes de aplicar.</small>}
+    </label>
+  );
+  const bridgeFields = manageNetwork && <>
+    <label className="field">
+      <span>Gateway (opcional)</span>
+      <input name="gateway" onChange={updateField} value={form.gateway} />
+    </label>
+    <label className="field">
+      <span>Bridge</span>
+      <input name="bridge_name" onChange={updateField} required value={form.bridge_name} />
+    </label>
+  </>;
+  const cablePorts = manageNetwork && (
+    <fieldset className="network-options" disabled={isPreviewing || isApplying}>
+      <legend>{isRadioDevice ? "Portas cabeadas do enlace" : "Interfaces Ethernet na bridge"}</legend>
+      <div className="port-selector">
+        {device.ethernet_interfaces.filter((item) => !item.disabled).map((item) => (
+          <label className="check-field" key={item.name}>
+            <input
+              checked={form.bridge_interfaces.includes(item.name)}
+              onChange={toggleBridgeInterface}
+              type="checkbox"
+              value={item.name}
+            />
+            <span>{item.name}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+
   return (
     <section className="configuration-card" aria-labelledby="configuration-title">
       <div className="section-heading">
         <div>
-          <p className="card-kicker">Configuração assistida</p>
-          <h2 id="configuration-title">
-            {isRadioDevice ? "Configurar enlace" : "Configurar Wi-Fi"}
+          {!guided && <p className="card-kicker">Configuração assistida</p>}
+          <h2 id="configuration-title" className={guided ? "radio-icon-label" : undefined} ref={heading} tabIndex={guided ? -1 : undefined}>
+            {guided && <Icon name={step === 3 ? "shield" : "settings"} />}
+            {guided ? (step === 1 ? "Configurar enlace" : step === 2 ? `Ajustar ${roleLabel}` : result ? "Resultado" : "Revisar alterações")
+              : isRadioDevice ? "Configurar enlace" : "Configurar Wi-Fi"}
           </h2>
         </div>
-        <span className="write-badge">{device.demo_mode ? "Simulação" : "Altera o equipamento"}</span>
+        {(!guided || step === 3) && <span className="write-badge">{device.demo_mode ? "Simulação" : "Altera o equipamento"}</span>}
       </div>
 
-      {isRadioDevice && (!guided || step === 1) && (
+      {guided && <ol className="radio-steps" aria-label="Etapas da configuração">
+        {[["link", "Cenário"], ["settings", "Ajustes"], ["shield", "Revisão"]].map(([icon, label], index) =>
+          <li key={label} aria-current={step === index + 1 ? "step" : undefined}>
+            <Icon name={step > index + 1 ? "check" : icon} /><span>{label}</span>
+          </li>)}
+      </ol>}
+
+      {isRadioDevice && (!guided || (step === 1 && !fieldSession)) && (
         <fieldset className="link-scenario-selector" disabled={Boolean(fieldSession) || isApplying || isPreviewing || isScanning}>
           <legend>O que você quer configurar?</legend>
           <div className="field-profile-grid">
             {[
-              ["pair", "Par de rádios", "Principal · um AP + uma Station"],
-              ["multipoint", "AP com várias Stations", "Reaproveite os dados para cada Station"],
-              ["existing", "Conectar a AP existente", "Configure somente esta Station"],
+              ["pair", "Par de rádios", "Um AP e uma Station"],
+              ["multipoint", "AP com várias Stations", "Um AP e vários rádios"],
+              ["existing", "Conectar a AP existente", "Só esta Station"],
             ].map(([value, title, description]) => <label key={value} className={`field-profile ${form.link_scenario === value ? "field-profile--selected" : ""}`}>
               <input type="radio" name="link-scenario" value={value} checked={form.link_scenario === value} onChange={() => chooseScenario(value)} />
               <Icon name={value === "pair" ? "link" : value === "multipoint" ? "network" : "radio"} />
@@ -439,59 +578,45 @@ function LinkConfiguration({
       )}
 
       {isRadioDevice && fieldSession && (
-        <section className={fieldSession ? "pair-session pair-session--active" : "pair-session"}>
+        <section className="pair-session pair-session--active">
           <div>
             <span>{fieldSession.link_scenario === "multipoint" ? `AP + várias Stations · ${fieldSession.stations?.length || 0} configurada(s)` : "AP + Station"}</span>
-            <strong>
-              {fieldSession
-                ? `Etapa atual: ${fieldSession.next_role === "station" ? "Station" : fieldSession.next_role === "complete" ? "validação" : "AP"}`
-                : "Configure os dois lados sem redigitar os parâmetros"}
-            </strong>
-            <small>
-              {fieldSession
-                ? `${fieldSession.ssid} · sessão mantida somente enquanto o ORION estiver aberto`
-                : "Configure o AP primeiro; ao conectar a Station, o ORION reaproveitará os mesmos dados do enlace."}
-            </small>
+            <strong>{fieldSession.ssid} · {fieldSession.next_role === "complete" ? "Validação" : fieldSession.next_role === "station" ? "Station" : "AP"}</strong>
           </div>
-          {fieldSession ? (
-            <div>
-              {fieldSession.next_role === "complete" && !result && <button disabled={isApplying || isPreviewing || isScanning} onClick={onFinishFieldSession} type="button">Abrir conferência do enlace</button>}
-              {alreadyConfigured && !result && <button disabled={isApplying || isPreviewing || isScanning} onClick={onPrepareNextDevice} type="button">Este rádio já foi conferido. Conectar a próxima Station</button>}
-              <button disabled={isApplying || isPreviewing || isScanning} onClick={clearPairConfiguration} type="button">Encerrar sessão</button>
-            </div>
-          ) : (
-            <button onClick={startPairConfiguration} type="button">Iniciar configuração do par</button>
-          )}
+          <div>
+            {fieldSession.next_role === "complete" && !result && <button disabled={isApplying || isPreviewing || isScanning} onClick={onFinishFieldSession} type="button">Abrir conferência do enlace</button>}
+            {alreadyConfigured && !result && <button disabled={isApplying || isPreviewing || isScanning} onClick={onPrepareNextDevice} type="button">Conectar a próxima Station</button>}
+            <button disabled={isApplying || isPreviewing || isScanning} onClick={clearPairConfiguration} type="button">Encerrar sessão</button>
+          </div>
         </section>
       )}
 
-      <div className="network-proposal-banner network-proposal-banner--loaded configuration-current-banner">
+      {!guided && <div className="network-proposal-banner network-proposal-banner--loaded configuration-current-banner">
         <div>
           <span>{fieldSession ? "Dados do enlace da sessão" : "Configuração atual carregada"}</span>
           <strong>{fieldSession ? "SSID e segurança do AP; confira o nome e o IP deste equipamento" : "Função, SSID, frequência, interfaces e endereçamento"}</strong>
         </div>
         <b>Editável</b>
-      </div>
-      {isRadioDevice && form.role === "station" && expectedAP && <p className="configuration-note" role="status">
+      </div>}
+      {isRadioDevice && form.role === "station" && expectedAP && (!guided || step === 2) && <p className="configuration-note" role="status">
         AP esperado: {expectedAP}. {associatedPeer?.mac_address
           ? `MAC na última leitura: ${associatedPeer.mac_address} — ${associatedPeer.mac_address.toUpperCase() === expectedAP.toUpperCase() ? "corresponde ao AP esperado" : "diferente do esperado; confira a associação"}.`
           : "Associação ainda não confirmada na leitura do equipamento."}
         {device.wifi_stack !== "wireless" && " Conferência de associação, não lock por MAC."}
       </p>}
 
-      {guided && <nav className="radio-steps" aria-label="Etapas da configuração">
-        {["Função do rádio", "Dados do enlace", "Revisão"].map((label, index) => <button key={label} type="button"
-          aria-current={step === index + 1 ? "step" : undefined} disabled={isApplying || isPreviewing || isScanning || (index === 2 && !preview)}
-          onClick={() => { setStep(index + 1); if (index < 2) { setPreview(null); previewRequest.current = null; setConfirmation(""); } }}>
-          <Icon name={["radio", "settings", "shield"][index]} />{index + 1}. {label}
-        </button>)}
-      </nav>}
       <form className="configuration-form" onSubmit={handlePreview} hidden={guided && step === 3}
-        onInvalidCapture={(event) => { if (guided && event.target.closest("[data-radio-step='1']")) setStep(1); }}>
+        onInvalidCapture={(event) => {
+          const details = guided && event.target.closest("details");
+          if (details) details.open = true;
+        }}>
         <fieldset className="form-scope" disabled={isPreviewing || isApplying || isScanning}>
         <legend className="sr-only">Configuração Wi-Fi</legend>
-        <div data-radio-step="1" hidden={guided && step !== 1}>
-        <fieldset disabled={isPreviewing || isApplying}>
+        <div className={guided ? "radio-role-fields" : undefined} hidden={guided && step !== 2}>
+        {automaticRole && <p className="radio-role-summary"><Icon name={form.role === "ap" ? "radio" : "device"} />
+          <strong>{roleLabel}</strong> <span>{form.role === "ap" ? "Cria a rede do enlace" : "Conecta ao AP"}</span>
+        </p>}
+        {!automaticRole && <fieldset disabled={isPreviewing || isApplying}>
           <legend>{isRadioDevice ? "Função do rádio" : "Modo de operação"}</legend>
           <div className="role-selector">
             <label className={form.role === "ap" ? "role-option role-option--selected" : "role-option"}>
@@ -508,7 +633,7 @@ function LinkConfiguration({
                 <strong>AP</strong>
                 <small>
                   {isRadioDevice
-                    ? "Cria e transmite a rede do enlace"
+                    ? "Cria a rede do enlace"
                     : "Cria e transmite a rede Wi-Fi"}
                 </small>
               </span>
@@ -528,22 +653,27 @@ function LinkConfiguration({
                 <strong>Station</strong>
                 <small>
                   {isRadioDevice
-                    ? "Conecta-se ao AP do outro lado"
+                    ? "Conecta ao AP"
                     : "Conecta-se a uma rede Wi-Fi existente"}
                 </small>
               </span>
               <span className="role-option__check" aria-hidden="true">✓</span>
             </label>
           </div>
-        </fieldset>
+        </fieldset>}
 
-        <label className="field">
+        {(!guided || multipleInterfaces) ? <label className="field">
           <span>Interface Wi-Fi a configurar</span>
           <select name="wifi_interface" onChange={updateField} value={form.wifi_interface}>
             {device.wifi_interfaces.map((item) => <option key={item.name} value={item.name}>{item.name}{item.band ? ` · ${item.band}` : ""}</option>)}
           </select>
-        </label>
-        {form.role === "station" && <AccessPointSelector connection={connection} wifiInterface={form.wifi_interface} action={form.ap_lock_action} bssid={form.ap_bssid} busy={isPreviewing || isApplying} onChange={updateField} onSelect={selectAccessPoint} onScanning={(active) => { setIsScanning(active); if (active) onApplyStart(); else onApplyEnd?.(); }} refreshKey={result?.backup_file} />}
+        </label> : <p className="radio-interface-summary"><Icon name="radio" /><span>Interface Wi-Fi</span><strong>{form.wifi_interface}</strong></p>}
+        {accessPointSelector && (guided ? <details className="radio-options">
+          <summary><span className="radio-icon-label"><Icon name="radio" />Buscar AP</span>
+            {form.ap_lock_action === "lock" && form.ap_bssid && <small>{form.ap_bssid}</small>}
+          </summary>
+          {accessPointSelector}
+        </details> : accessPointSelector)}
 
         </div>
         <div hidden={guided && step !== 2}>
@@ -566,110 +696,23 @@ function LinkConfiguration({
           </fieldset>
         )}
 
-        <div className={`configuration-grid${guided ? " radio-settings-grid" : ""}`}>
-          {guided && <div className="radio-settings-heading"><Icon name="radio" /><strong>Rede sem fio</strong></div>}
-          <label className="field">
-            <span>Nome do equipamento</span>
-            <input name="identity" onChange={updateField} required value={form.identity} />
-          </label>
-          <label className="field">
-            <span>SSID</span>
-            <input maxLength="32" name="ssid" onChange={updateField} required value={form.ssid} />
-          </label>
-          <label className="field">
-            <span>{startSessionOnReview && !fieldSession ? "Senha do enlace" : "Nova senha WPA2 (opcional)"}</span>
-            <input
-              autoComplete="new-password"
-              minLength="8"
-              maxLength="63"
-              required={startSessionOnReview && !fieldSession}
-              name="passphrase"
-              onChange={updateField}
-              placeholder="Vazio mantém a segurança atual"
-              type="password"
-              value={form.passphrase}
-            />
-          </label>
-          {guided && <div className="radio-settings-heading"><Icon name="signal" /><strong>Canal de rádio</strong></div>}
-          <div className="field">
-            <span>Frequência (MHz)</span>
-            <div className="number-stepper">
-              <button aria-label="Diminuir frequência em 5 MHz" onClick={() => adjustFrequency(-5)} type="button">−</button>
-              <input
-                aria-label="Frequência em MHz"
-                max="7100"
-                min="2000"
-                name="frequency_mhz"
-                onChange={updateField}
-                placeholder="Manter frequência atual / automática"
-                type="number"
-                value={form.frequency_mhz}
-              />
-              <button aria-label="Aumentar frequência em 5 MHz" onClick={() => adjustFrequency(5)} type="button">+</button>
-            </div>
-          </div>
-          {guided ? <fieldset className="radio-channel-options">
-            <legend>Largura do canal</legend>
-            <div>{[["", "Manter atual"], ["20mhz", "20 MHz"], ["20/40mhz", "20/40 MHz"]].map(([value, label]) => <label key={value}>
-              <input type="radio" name="channel_width" value={value} checked={form.channel_width === value} onChange={updateField} />
-              <span><Icon name={value === "" ? "refresh" : "signal"} /><strong>{label}</strong></span>
-            </label>)}</div>
-          </fieldset> : <label className="field">
-            <span>Largura do canal</span>
-            <select name="channel_width" onChange={updateField} value={form.channel_width}>
-              <option value="">Manter largura atual</option>
-              <option value="20mhz">20 MHz — mais estável</option>
-              <option value="20/40mhz">20/40 MHz — mais capacidade</option>
-            </select>
-          </label>}
-          <label className="field"><span>País regulatório</span><select name="country" onChange={updateField} value={form.country}><option value="">Manter país do MikroTik</option><option value="Brazil">Brasil</option></select></label>
-          {(isRadioDevice || form.manage_topology) && (
-            <>
-              {guided && <div className="radio-settings-heading"><Icon name="ethernet" /><strong>Acesso ao rádio</strong></div>}
-              <label className="field">
-                <span>IP de gerenciamento</span>
-                <input
-                  name="management_ip"
-                  aria-label="IP de gerenciamento"
-                  aria-describedby={fieldSession?.next_role === "station" && form.management_ip && form.management_ip === fieldSession.station_management_ip ? "station-ip-suggestion" : undefined}
-                  onChange={updateField}
-                  placeholder="Ex.: 192.168.88.2/24"
-                  required
-                  value={form.management_ip}
-                />
-                {fieldSession?.next_role === "station" && form.management_ip && form.management_ip === fieldSession.station_management_ip && <small id="station-ip-suggestion">IP sugerido para este rádio. Confirme se está livre na rede antes de aplicar.</small>}
-              </label>
-              <label className="field">
-                <span>Gateway (opcional)</span>
-                <input name="gateway" onChange={updateField} value={form.gateway} />
-              </label>
-              <label className="field">
-                <span>Bridge</span>
-                <input name="bridge_name" onChange={updateField} required value={form.bridge_name} />
-              </label>
-            </>
-          )}
+        <div className={guided ? "configuration-grid radio-settings-grid" : "configuration-grid"}>
+          {basicFields}
+          {guided ? managementAddress : <>{channelFields}{managementAddress}{bridgeFields}</>}
         </div>
 
-        {(isRadioDevice || form.manage_topology) && (
-          <fieldset className="network-options" disabled={isPreviewing || isApplying}>
-            <legend>{isRadioDevice ? "Portas cabeadas do enlace" : "Interfaces Ethernet na bridge"}</legend>
-            <div className="port-selector">
-              {device.ethernet_interfaces.filter((item) => !item.disabled).map((item) => (
-                <label className="check-field" key={item.name}>
-                  <input
-                    checked={form.bridge_interfaces.includes(item.name)}
-                    onChange={toggleBridgeInterface}
-                    type="checkbox"
-                    value={item.name}
-                  />
-                  <span>{item.name}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
+        {guided ? <details className="radio-options radio-options--channel">
+          <summary>
+            <span className="radio-icon-label"><Icon name="settings" />Canal e portas</span>
+            <small>{[form.frequency_mhz && `${form.frequency_mhz} MHz`, form.channel_width?.replace("mhz", " MHz")].filter(Boolean).join(" · ") || "Valores atuais"}</small>
+          </summary>
+          <div className="configuration-grid">{channelFields}{bridgeFields}</div>
+          {cablePorts}
+        </details> : cablePorts}
 
+        {guided && isRadioDevice && !form.bridge_interfaces.length && <p className="configuration-note" role="status">
+          Selecione uma porta cabeada em <strong>Canal e portas</strong>.
+        </p>}
         {fieldSession?.next_role === "station" && managementNetworksDiffer(fieldSession.ap_management_ip, form.management_ip) && <p className="configuration-note" role="status">
           O AP usa {fieldSession.ap_management_ip}; esta Station usa {form.management_ip}. Os IPs de gerenciamento estão em redes diferentes. Confirme o roteamento com o responsável ou escolha um IP livre na rede do AP.
         </p>}
@@ -678,6 +721,8 @@ function LinkConfiguration({
             ? "O ORION cria backup e preserva IPs, DHCP, NAT e firewall existentes."
             : "Somente identidade e Wi-Fi serão alterados; a rede atual permanecerá intacta."}
         </p>
+        <div className={guided ? "radio-flow-actions" : undefined}>
+        {guided && <button type="button" onClick={goBack}>Voltar</button>}
         <button
           className="primary-button"
           disabled={isPreviewing || isApplying || (isRadioDevice && form.bridge_interfaces.length === 0)}
@@ -685,18 +730,23 @@ function LinkConfiguration({
         >
           {isPreviewing ? "Analisando…" : "Revisar alterações"}
         </button>
+        </div>
         {!guided && isRadioDevice && !fieldSession && form.link_scenario !== "existing" && <button className="secondary-button" onClick={startPairConfiguration} type="button">{form.link_scenario === "multipoint" ? "Usar estes dados para o AP e suas Stations" : "Usar estes dados para configurar o par AP + Station"}</button>}
         </div>
-        {guided && step === 1 && <>
+        {guided && step === 1 && <div className="radio-flow-actions">
+          {isRadioDevice && !fieldSession && form.link_scenario !== "existing" && <button type="button" onClick={() => {
+            if (startSessionOnReview) setForm((current) => ({ ...current, role: initialConfiguration(device, null, current.wifi_interface).role }));
+            setStartSessionOnReview(false);
+            setStep(2);
+          }}>Ajustar somente este rádio</button>}
           <button className="primary-button" type="button" onClick={() => {
             if (isRadioDevice && !fieldSession && form.link_scenario !== "existing") {
               setStartSessionOnReview(true);
               setForm((current) => ({ ...current, role: "ap", ap_lock_action: "preserve", ap_bssid: "" }));
             }
             setStep(2);
-          }}>{isRadioDevice && !fieldSession && form.link_scenario !== "existing" ? "Configurar o AP primeiro" : "Continuar para os dados do enlace"}</button>
-          {isRadioDevice && !fieldSession && form.link_scenario !== "existing" && <button type="button" onClick={() => { setStartSessionOnReview(false); setStep(2); }}>Ajustar somente este rádio</button>}
-        </>}
+          }}><Icon name="arrow" />{isRadioDevice && !fieldSession && form.link_scenario !== "existing" ? "Configurar o AP primeiro" : "Continuar"}</button>
+        </div>}
         </fieldset>
       </form>
 
@@ -710,7 +760,7 @@ function LinkConfiguration({
             <p className="card-kicker">Nenhuma alteração aplicada ainda</p>
             <h3 id="preview-title">Revise antes de confirmar</h3>
           </div>
-          <CurrentConfiguration items={preview.existing} />
+          <CurrentConfiguration items={preview.existing} initiallyOpen={!guided} />
           <div className="change-list">
             {preview.changes.map((change, index) => (
               <article key={`${change.area}-${change.field}-${index}`}>
@@ -724,9 +774,9 @@ function LinkConfiguration({
               </article>
             ))}
           </div>
-          <ul className="configuration-warnings">
+          {preview.warnings.length > 0 && <ul className="configuration-warnings">
             {preview.warnings.map((warning) => <li key={warning}>{warning}</li>)}
-          </ul>
+          </ul>}
           {device.demo_mode ? (
             <p className="demo-preview-note">Esta é apenas uma prévia. O modo demonstração não grava configurações.</p>
           ) : (
@@ -745,6 +795,7 @@ function LinkConfiguration({
               </button>
             </>
           )}
+          {guided && <div className="radio-review-actions"><button type="button" disabled={isApplying} onClick={goBack}>Editar dados</button></div>}
         </section>
       )}
 

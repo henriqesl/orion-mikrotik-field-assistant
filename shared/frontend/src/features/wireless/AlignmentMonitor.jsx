@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import AssessmentBadge from "../../components/AssessmentBadge.jsx";
+import Icon from "../../components/Icon.jsx";
 
 const MAX_HISTORY_POINTS = 120;
 const CHART_MIN_SIGNAL = -95;
@@ -99,6 +100,7 @@ function AlignmentMonitor({
   registrationTableAvailable,
   monitoringError = "",
   disabled = false,
+  compact = false,
 }) {
   const [histories, setHistories] = useState({});
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -242,8 +244,10 @@ function AlignmentMonitor({
       <section className="alignment-card capability-card--unavailable" aria-labelledby="alignment-title">
         <div className="section-heading alignment-heading">
           <div>
-            <p className="card-kicker">Acompanhamento de campo</p>
-            <h2 id="alignment-title">Alinhamento do rádio</h2>
+            {!compact && <p className="card-kicker">Acompanhamento de campo</p>}
+            <h2 id="alignment-title" className={compact ? "radio-icon-label" : undefined}>
+              {compact && <Icon name="signal" />}{compact ? "Alinhamento" : "Alinhamento do rádio"}
+            </h2>
           </div>
           <span className="capability-badge">Indisponível</span>
         </div>
@@ -258,11 +262,13 @@ function AlignmentMonitor({
     <section className="alignment-card" aria-labelledby="alignment-title">
       <div className="section-heading alignment-heading">
         <div>
-          <p className="card-kicker">Acompanhamento de campo</p>
-          <h2 id="alignment-title">Alinhamento do rádio</h2>
-          <p className="section-description">
+          {!compact && <p className="card-kicker">Acompanhamento de campo</p>}
+          <h2 id="alignment-title" className={compact ? "radio-icon-label" : undefined}>
+            {compact && <Icon name="signal" />}{compact ? "Alinhamento" : "Alinhamento do rádio"}
+          </h2>
+          {!compact && <p className="section-description">
             Histórico e estatísticas registrados durante esta sessão.
-          </p>
+          </p>}
         </div>
         <div className="alignment-controls">
           {peers.length > 1 && <label className="field"><span>Rádio para acompanhar pelo som</span>

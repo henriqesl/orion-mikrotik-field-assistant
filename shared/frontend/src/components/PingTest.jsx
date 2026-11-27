@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { runPing } from "../services/api.js";
 import AssessmentBadge from "./AssessmentBadge.jsx";
+import Icon from "./Icon.jsx";
 
 function formatLatency(value) {
   return value === null ? "Sem resposta" : `${value} ms`;
@@ -92,12 +93,88 @@ function PingTest({ connection, suggestedTarget, disabled = false, radioContext 
     },
   ] : null;
 
+  const health = result?.link_health ? (
+    <section className="health-panel" aria-labelledby="health-title">
+      <div className="health-score">
+        <strong>{result.link_health.score}</strong>
+        <span>/100</span>
+      </div>
+      <div className="health-content">
+        <p>{radioContext ? "Qualidade da resposta ao destino" : "Saúde do enlace"}</p>
+        <h3 id="health-title">{result.link_health.status_label}</h3>
+        <p>{result.link_health.summary}</p>
+        <div className="health-recommendation">
+          <strong>Recomendação</strong>
+          <span>{result.link_health.recommendation}</span>
+        </div>
+
+        <details className="health-details">
+          <summary>Como a nota foi calculada</summary>
+          <div className="health-components">
+            {result.link_health.components.map((component) => (
+              <div key={component.metric}>
+                <div>
+                  <strong>{component.label}</strong>
+                  <span>Peso {component.weight}%</span>
+                </div>
+                <AssessmentBadge assessment={component.assessment} />
+                <span className="component-score">
+                  {component.metric_score === null
+                    ? "Sem dado"
+                    : `${component.metric_score}/100`}
+                </span>
+              </div>
+            ))}
+          </div>
+        </details>
+      </div>
+    </section>
+  ) : result?.link_health_unavailable_reason ? (
+    <p className="health-unavailable">
+      Nota geral indisponível: {result.link_health_unavailable_reason}
+    </p>
+  ) : null;
+  const advancedMetrics = result?.advanced_metrics && (
+  <>
+    <div>
+      <dt>Jitter</dt>
+      <dd>{formatLatency(result.advanced_metrics.jitter_ms)}</dd>
+    </div>
+    <div>
+      <dt>p95</dt>
+      <dd>{formatLatency(result.advanced_metrics.p95_latency_ms)}</dd>
+    </div>
+    <div>
+      <dt>p99</dt>
+      <dd>{formatLatency(result.advanced_metrics.p99_latency_ms)}</dd>
+    </div>
+    <div>
+      <dt>Variação</dt>
+      <dd>{formatLatency(result.advanced_metrics.standard_deviation_ms)}</dd>
+    </div>
+    <div>
+      <dt>Amplitude</dt>
+      <dd>{formatLatency(result.advanced_metrics.latency_range_ms)}</dd>
+    </div>
+    <div>
+      <dt>Cauda p99</dt>
+      <dd>{formatLatency(result.advanced_metrics.tail_spread_ms)}</dd>
+    </div>
+    <div>
+      <dt>Estabilidade</dt>
+      <dd>{result.advanced_metrics.stability_score}/100</dd>
+    </div>
+  </>
+  );
+
   return (
     <section className="diagnostic-card" aria-labelledby="ping-title">
       <div className="section-heading">
         <div>
-          <p className="card-kicker">Diagnóstico básico</p>
-          <h2 id="ping-title">Testar comunicação</h2>
+          {!radioContext && <p className="card-kicker">Diagnóstico básico</p>}
+          <h2 id="ping-title" className={radioContext ? "radio-icon-label" : undefined}>
+            {radioContext && <Icon name="activity" />}{radioContext ? "Comunicação" : "Testar comunicação"}
+          </h2>
         </div>
       </div>
 
@@ -127,7 +204,7 @@ function PingTest({ connection, suggestedTarget, disabled = false, radioContext 
           </select>
         </label>
         <button className="primary-button" disabled={isLoading || disabled} type="submit">
-          {isLoading ? "Testando…" : "Testar conexão"}
+          {radioContext && <Icon name="activity" />}{isLoading ? "Testando…" : "Testar conexão"}
         </button>
       </form>
 
@@ -155,47 +232,7 @@ function PingTest({ connection, suggestedTarget, disabled = false, radioContext 
             </span>
           </header>
 
-          {result.link_health ? (
-            <section className="health-panel" aria-labelledby="health-title">
-              <div className="health-score">
-                <strong>{result.link_health.score}</strong>
-                <span>/100</span>
-              </div>
-              <div className="health-content">
-                <p>{radioContext ? "Qualidade da resposta ao destino" : "Saúde do enlace"}</p>
-                <h3 id="health-title">{result.link_health.status_label}</h3>
-                <p>{result.link_health.summary}</p>
-                <div className="health-recommendation">
-                  <strong>Recomendação</strong>
-                  <span>{result.link_health.recommendation}</span>
-                </div>
-
-                <details className="health-details">
-                  <summary>Como a nota foi calculada</summary>
-                  <div className="health-components">
-                    {result.link_health.components.map((component) => (
-                      <div key={component.metric}>
-                        <div>
-                          <strong>{component.label}</strong>
-                          <span>Peso {component.weight}%</span>
-                        </div>
-                        <AssessmentBadge assessment={component.assessment} />
-                        <span className="component-score">
-                          {component.metric_score === null
-                            ? "Sem dado"
-                            : `${component.metric_score}/100`}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </details>
-              </div>
-            </section>
-          ) : result.link_health_unavailable_reason ? (
-            <p className="health-unavailable">
-              Nota geral indisponível: {result.link_health_unavailable_reason}
-            </p>
-          ) : null}
+          {!radioContext && health}
 
           <dl className="ping-metrics">
             <div>
@@ -203,7 +240,7 @@ function PingTest({ connection, suggestedTarget, disabled = false, radioContext 
               <dd>{result.packet_loss_percent}%</dd>
               <div className="metric-assessment">
                 <AssessmentBadge assessment={result.packet_loss_assessment} />
-                <small>{result.packet_loss_assessment.explanation}</small>
+                {!radioContext && <small>{result.packet_loss_assessment.explanation}</small>}
               </div>
             </div>
             <div>
@@ -213,7 +250,7 @@ function PingTest({ connection, suggestedTarget, disabled = false, radioContext 
                 <AssessmentBadge
                   assessment={result.average_latency_assessment}
                 />
-                <small>{result.average_latency_assessment.explanation}</small>
+                {!radioContext && <small>{result.average_latency_assessment.explanation}</small>}
               </div>
             </div>
             <div>
@@ -223,7 +260,7 @@ function PingTest({ connection, suggestedTarget, disabled = false, radioContext 
                 <AssessmentBadge
                   assessment={result.maximum_latency_assessment}
                 />
-                <small>{result.maximum_latency_assessment.explanation}</small>
+                {!radioContext && <small>{result.maximum_latency_assessment.explanation}</small>}
               </div>
             </div>
             <div>
@@ -232,39 +269,14 @@ function PingTest({ connection, suggestedTarget, disabled = false, radioContext 
                 {result.received}/{result.sent}
               </dd>
             </div>
-            {result.advanced_metrics && (
-              <>
-                <div>
-                  <dt>Jitter</dt>
-                  <dd>{formatLatency(result.advanced_metrics.jitter_ms)}</dd>
-                </div>
-                <div>
-                  <dt>p95</dt>
-                  <dd>{formatLatency(result.advanced_metrics.p95_latency_ms)}</dd>
-                </div>
-                <div>
-                  <dt>p99</dt>
-                  <dd>{formatLatency(result.advanced_metrics.p99_latency_ms)}</dd>
-                </div>
-                <div>
-                  <dt>Variação</dt>
-                  <dd>{formatLatency(result.advanced_metrics.standard_deviation_ms)}</dd>
-                </div>
-                <div>
-                  <dt>Amplitude</dt>
-                  <dd>{formatLatency(result.advanced_metrics.latency_range_ms)}</dd>
-                </div>
-                <div>
-                  <dt>Cauda p99</dt>
-                  <dd>{formatLatency(result.advanced_metrics.tail_spread_ms)}</dd>
-                </div>
-                <div>
-                  <dt>Estabilidade</dt>
-                  <dd>{result.advanced_metrics.stability_score}/100</dd>
-                </div>
-              </>
-            )}
+            {!radioContext && advancedMetrics}
           </dl>
+
+          {radioContext && (health || advancedMetrics) && <details className="radio-ping-details">
+            <summary><Icon name="info" /> Detalhes do teste</summary>
+            {health}
+            {advancedMetrics && <dl className="ping-metrics">{advancedMetrics}</dl>}
+          </details>}
 
           <p className="measurement-source">
             {result.advanced_metrics

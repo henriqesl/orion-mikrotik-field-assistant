@@ -7,7 +7,6 @@ import UpdateNotice from "./components/UpdateNotice.jsx";
 import { discoverDevice } from "./services/api.js";
 import { apiUrl, isDesktopRuntime } from "./services/runtime.js";
 import orionMark from "./assets/orion-mark.svg";
-import orionMarkLight from "./assets/orion-mark-light.svg";
 import { sameDevice } from "./services/deviceIdentity.js";
 import { sessionSummary } from "./features/wireless/sessionSummary.js";
 import Icon from "./components/Icon.jsx";
@@ -38,6 +37,7 @@ function resetWorkspaceScroll() {
 }
 
 function App({ workspace }) {
+  const radioWorkspace = workspace.id === "radios";
   const { AlignmentMonitor, LinkConfiguration, BasicNetworkConfiguration, LoraProtection } = workspace.components;
   const ConnectionForm = workspace.components.ConnectionForm || DefaultConnectionForm;
   const { Overview, ConnectionHelp, LinkValidation } = workspace.components;
@@ -358,12 +358,16 @@ function App({ workspace }) {
     await refreshDevice();
   }
 
+  const pingTest = <PingTest connection={activeConnection} suggestedTarget={testTarget} disabled={isOperating} radioContext={radioWorkspace} />;
+
   return (
-    <main className={`page${workspace.id === "radios" ? " page--radios" : ""}`}>
+    <main className={`page${radioWorkspace ? " page--radios" : ""}`}>
       <header className="app-header">
-        <section className="hero">
+        {radioWorkspace ? (
+          <h1 className="radio-brand"><Icon name="radio" /> ORION Rádios</h1>
+        ) : <section className="hero">
           <div className="brand-mark">
-            <img alt="" aria-hidden="true" src={workspace.id === "radios" ? orionMarkLight : orionMark} />
+            <img alt="" aria-hidden="true" src={orionMark} />
           </div>
 
           <div>
@@ -373,13 +377,13 @@ function App({ workspace }) {
             </div>
             <p className="tagline">Configuração e diagnóstico MikroTik</p>
           </div>
-        </section>
+        </section>}
 
         <div className="app-header-actions">
-          <div className={currentState.className} role="status">
+          {(!radioWorkspace || !device || (!device.demo_mode && apiState !== "online")) && <div className={currentState.className} role="status">
             <span className="status-dot" aria-hidden="true" />
             {currentState.label}
-          </div>
+          </div>}
           {device && (
             <button className="global-disconnect-button" disabled={isOperating} onClick={handleDisconnect} type="button">
               <Icon name="power" />
@@ -390,7 +394,10 @@ function App({ workspace }) {
       </header>
 
       <section className="workspace">
-        {isOperating && <div className="network-post-check network-post-check--running" role="status"><strong>Operação em andamento</strong><span>Aguarde a conclusão antes de desconectar ou iniciar outro ajuste.</span></div>}
+        {isOperating && <div className="network-post-check network-post-check--running" role="status">
+          <strong>{radioWorkspace ? "Aguarde a conclusão da operação" : "Operação em andamento"}</strong>
+          {!radioWorkspace && <span>Aguarde a conclusão antes de desconectar ou iniciar outro ajuste.</span>}
+        </div>}
         <UpdateNotice />
         {!device && (
           <ConnectionForm
@@ -411,8 +418,8 @@ function App({ workspace }) {
 
         {device?.demo_mode && (
           <aside className="demo-banner" role="status">
-            <strong>Modo demonstração</strong>
-            <span>Todos os dados são simulados. Nenhuma configuração será aplicada a um equipamento.</span>
+            <strong>{radioWorkspace ? "Demonstração" : "Modo demonstração"}</strong>
+            <span>{radioWorkspace ? "Dados simulados, sem gravação no rádio." : "Todos os dados são simulados. Nenhuma configuração será aplicada a um equipamento."}</span>
           </aside>
         )}
 
@@ -470,7 +477,7 @@ function App({ workspace }) {
             {Overview && activeTab === "routeros" && <Overview device={device} monitoringError={monitoringError} disabled={isOperating}
               onConfigure={() => handleTabChange("configuration")} onTests={() => handleTabChange("tests")} />}
             <DeviceSummary
-              compact={workspace.id === "radios"}
+              compact={radioWorkspace}
               connection={activeConnection}
               device={device}
               isActive={activeTab === "routeros"}
@@ -524,6 +531,7 @@ function App({ workspace }) {
               summary={linkValidation || sessionSummary(linkSession)} onSelectTarget={(host) => setTestTarget({ host })}
               disabled={isOperating || isRefreshing} onRefresh={refreshDevice}
               onConfigure={() => handleTabChange("configuration")} />}
+            {radioWorkspace && pingTest}
             <AlignmentMonitor
               isAlignmentMode={isAlignmentMode}
               isMonitoring={isMonitoring}
@@ -534,8 +542,9 @@ function App({ workspace }) {
               registrationTableAvailable={device.registration_table_available}
               monitoringError={monitoringError}
               disabled={isOperating}
+              compact={radioWorkspace}
             />
-            <PingTest connection={activeConnection} suggestedTarget={testTarget} disabled={isOperating} radioContext={Boolean(LinkValidation)} />
+            {!radioWorkspace && pingTest}
           </section>
         )}
 

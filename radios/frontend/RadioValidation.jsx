@@ -12,7 +12,13 @@ export default function RadioValidation({ device, monitoringError, disabled, onR
   const expectedPeer = currentStation && peers.find((peer) => peer.mac_address?.toUpperCase() === summary.ap.mac?.toUpperCase());
   return (
     <section className="radio-validation" aria-label="Conferência do enlace">
-      <header><p className="card-kicker">Conferência do enlace</p><h2>Conexão e sinal</h2></header>
+      <header className="radio-validation__heading">
+        <div>
+          <h2 className="radio-icon-label"><Icon name="link" /> Associação</h2>
+          <strong className="radio-overview__status" data-state={status.state}><span className="radio-status-dot" />{status.label}</strong>
+        </div>
+        <button type="button" disabled={disabled} onClick={onRefresh}><Icon name="refresh" />Atualizar associação</button>
+      </header>
       {summary && (currentAP || currentStation) && <section className="radio-validation__session" aria-label="Equipamentos configurados nesta sessão">
         <h3>{summary.ssid} · configuração conferida</h3>
         {currentStation && <p>AP esperado: {summary.ap.identity} · {summary.ap.mac || "MAC não disponível"}.
@@ -21,23 +27,16 @@ export default function RadioValidation({ device, monitoringError, disabled, onR
               : peers.length ? " O rádio está associado a outro MAC. Confira o AP antes de continuar." : " Associação com esse AP ainda não detectada."}</p>}
         <div className="radio-validation__targets">{targets.filter((target) => target.address).map((target) => <button type="button" disabled={disabled} key={target.mac || target.address}
           onClick={() => onSelectTarget?.(target.address.split("/")[0])}>
-          Usar IP de {target.identity}: {target.address.split("/")[0]}
+          <Icon name="arrow" />Usar IP de {target.identity}: {target.address.split("/")[0]}
         </button>)}</div>
-        <p>Selecione o destino; inicie o teste abaixo.</p>
       </section>}
-      <div className="radio-validation__steps">
-        <div><Icon name="link" /><h3>Associação</h3><strong data-state={status.state}>{status.label}</strong></div>
-        <div><Icon name="activity" /><h3>Comunicação</h3><span>Teste o IP do outro rádio</span></div>
-        <div><Icon name="ethernet" /><h3>Ponta a ponta</h3><span>Confira o equipamento além do enlace</span></div>
-      </div>
-      <details className="radio-inline-help"><summary><Icon name="info" /> Como conferir o enlace</summary>
-        <p>{status.hint}</p>
-        <p>O ping parte do MikroTik. Uma resposta confirma acesso ao destino, não o caminho utilizado.</p>
-        <p>Em um AP com várias Stations, confira cada uma separadamente.</p>
-      </details>
       <footer>
-        <button type="button" disabled={disabled} onClick={onRefresh}><Icon name="refresh" />Atualizar associação</button>
-        <button type="button" disabled={disabled || !device.wifi_interfaces?.length || Boolean(monitoringError)} onClick={onConfigure}><Icon name="settings" />Revisar enlace</button>
+        <details className="radio-inline-help"><summary><Icon name="info" /> Como conferir</summary>
+          <p>{status.hint}</p>
+          <p>Teste o IP do outro rádio e depois um equipamento além dele. O ping sai do MikroTik e não indica o caminho percorrido.</p>
+          <p>Em um AP com várias Stations, confira cada uma separadamente.</p>
+        </details>
+        {status.state !== "detected" && <button type="button" disabled={disabled || !device.wifi_interfaces?.length || Boolean(monitoringError)} onClick={onConfigure}><Icon name="settings" />Revisar enlace</button>}
       </footer>
     </section>
   );

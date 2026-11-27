@@ -20,10 +20,10 @@ test("radio access requires an address instead of assuming a factory IP", async 
   const onConnect = vi.fn().mockResolvedValue(true);
   render(<RadioConnection onConnect={onConnect} />);
   expect(screen.getByLabelText("Endereço IP").value).toBe("");
-  await user.click(screen.getByRole("button", { name: "Conectar e identificar" }));
+  await user.click(screen.getByRole("button", { name: "Conectar" }));
   expect(onConnect).not.toHaveBeenCalled();
   await user.type(screen.getByLabelText("Endereço IP"), "192.0.2.15");
-  await user.click(screen.getByRole("button", { name: "Conectar e identificar" }));
+  await user.click(screen.getByRole("button", { name: "Conectar" }));
   expect(onConnect).toHaveBeenCalledWith(expect.objectContaining({ host: "192.0.2.15", username: "admin", port: 8728 }));
 });
 
@@ -49,7 +49,7 @@ test("connecting locks the target and submits only once, then releases after fai
   render(<RadioConnection onConnect={onConnect} />);
   await user.type(screen.getByLabelText("Endereço IP"), " 192.0.2.15 ");
   await user.type(screen.getByLabelText("Senha"), "senha-atual");
-  await user.dblClick(screen.getByRole("button", { name: "Conectar e identificar" }));
+  await user.dblClick(screen.getByRole("button", { name: "Conectar" }));
   expect(onConnect).toHaveBeenCalledOnce();
   expect(onConnect.mock.calls[0][0].host).toBe("192.0.2.15");
   expect(screen.getByLabelText("Endereço IP").matches(":disabled")).toBe(true);
@@ -69,7 +69,7 @@ test("changing the target clears the previous password and manual IP edits clear
     device("Station-Campo", "192.0.2.20", "02:00:00:00:00:02"),
   ] });
   render(<RadioConnection onConnect={vi.fn()} />);
-  const buttons = await screen.findAllByRole("button", { name: "Usar no ORION" });
+  const buttons = await screen.findAllByRole("button", { name: "Usar IP" });
   await user.click(buttons[0]);
   await user.type(screen.getByLabelText("Senha"), "senha-ap");
   await user.click(buttons[1]);
@@ -89,10 +89,12 @@ test("MAC preparation clears the previous target and discovery never overwrites 
   render(<RadioConnection onConnect={vi.fn()} />);
   await user.type(screen.getByLabelText("Endereço IP"), "192.0.2.10");
   await user.click(await screen.findByRole("button", { name: "Preparar por MAC" }));
-  expect(screen.getByLabelText("Endereço IP").value).toBe("");
+  expect(screen.queryByLabelText("Endereço IP")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Conectar", exact: true })).toBeNull();
   discoverLanDevices.mockResolvedValue({ devices: [{ ...radio, ip_address: "192.0.2.30" }] });
   await user.click(screen.getByRole("button", { name: "Atualizar" }));
   await screen.findByText(/IP anunciado: 192.0.2.30/);
+  await user.click(screen.getByRole("button", { name: "Voltar ao acesso por IP" }));
   expect(screen.getByLabelText("Endereço IP").value).toBe("");
   await user.type(screen.getByLabelText("Endereço IP"), "192.0.2.40");
   await user.click(screen.getByRole("button", { name: "Atualizar" }));

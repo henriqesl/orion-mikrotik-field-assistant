@@ -1,8 +1,8 @@
 # ORION Radios
 
-A local workspace for one AP and one or more MikroTik Stations, with three tabs: Equipment, Link and Tests. RouterBoard network and LoRa tools remain in their [separate workspace](../routerboards/README.md).
+A local workspace for one AP and one or more MikroTik Stations. The three tabs are **Rádio**, **Configurar** and **Testes**. RouterBoard and LoRa tools remain in their [separate workspace](../routerboards/README.md).
 
-The radio workspace uses a light interface with blue accents. Wireless settings are grouped into network, channel and management access; channel width is an explicit visual choice, included in the normal review before any write.
+The setup shows the scenario first, then the radio name, SSID, password and management IP. Expand **Canal e portas** to check channel, bridge and cable settings before review.
 
 ## Start and connect
 
@@ -20,7 +20,7 @@ Failed readback does not advance the session. Retry verification without writing
 
 ## Check the result
 
-The Equipment tab presents the local radio and its remote peers as a link diagram, with signal and interface settings alongside it. Live traffic stays visible; detailed RouterOS data is expandable. Update failures and the count of diagnostic items needing attention remain visible when details are closed.
+The **Rádio** tab shows the local radio, its remote peers and their signal. Live traffic stays visible, while detailed RouterOS data is expandable. Update failures and the count of diagnostic items needing attention remain visible when details are closed.
 
 Confirm the remote MAC and authorization, then test its actual IP and a device beyond the link. Repeat for each Station. Finishing setup retains only a temporary, password-free endpoint summary; selecting an endpoint fills the ping form without starting a test.
 

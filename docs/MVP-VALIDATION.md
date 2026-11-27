@@ -1,20 +1,21 @@
 # ORION Radios — validation status
 
-Radio-workspace closure, November 19, 2026. This is the local web implementation, not a new installer release. RouterBoard and LoRa workflows remain separate. No ARGOS, cloud, inventory or technician accounts were added.
+Radio web refinement, November 27, 2026. This is not a new installer release. RouterBoard and LoRa workflows remain separate.
 
 ## Automated checks
 
 | Check | Result |
 |---|---|
 | Backend | 166 passed; 2 opt-in physical tests excluded |
-| Frontend | 14 unit tests and 68 React interaction tests |
+| Frontend | 14 unit tests and 69 React interaction tests |
 | Production builds | Radios and RouterBoards |
-| npm dependency audit | No known vulnerabilities reported on November 19, 2026 |
+| Browser | Chrome at 1440, 390 and 320 px with simulated devices |
+| npm dependency audit | No known vulnerabilities reported on November 26, 2026 |
 | Native engine and Windows installer | Unchanged; not rebuilt or revalidated in this pass |
 
 The frontend suite covers access selection and credential isolation, reviewed MAC preparation, AP-to-Station handoff, multipoint continuation, existing settings, duplicate IPs within a session, mismatched readback, read-only retry, device identity changes, ping lifecycle and alignment audio. Backend doubles cover existing RouterOS configurations and partial-write failures. These are simulations, not firmware or hardware emulation.
 
-A real-window visual review remains pending: the computer-use runtime required by the installed skill was not available in this session. No physical tests were run. Passing automated checks is not approval for unattended production use.
+Checked the production web builds in an isolated Chrome instance: connection, keyboard navigation, scenario selection, channel settings, review safety, ping, alignment and disconnect. Also checked MAC preparation without writes, classic-wireless AP search and the separate RouterBoard entry. Screens were inspected at normal and narrow widths. No physical tests were run.
 
 ## Radio bench validation
 
@@ -30,7 +31,7 @@ On classic `wireless`, validate scan consent, BSSID lock and explicit unlock. Te
 
 For multipoint, configure a second Station, confirm its unique address and test each remote endpoint. Select each Station for alignment audio, interrupt an update and confirm that stale data does not continue generating samples or sound.
 
-Finally, inspect the real browser at normal and narrow window widths: connection, all three tabs, review, error recovery, keyboard focus, selectors and scrolling. Record observed results before approving the radio workflow for technicians.
+Record the real-device results before approving the radio workflow for technicians.
 
 ## Distribution and limits
 

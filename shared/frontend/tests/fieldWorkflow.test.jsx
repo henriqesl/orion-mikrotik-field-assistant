@@ -115,7 +115,7 @@ test("guided pair setup starts at the AP and reviews before any write", async ()
   expect(api.previewLinkConfiguration.mock.calls[0][1]).toMatchObject({ role: "ap", link_scenario: "pair" });
   expect(handlers.onFieldSessionChange.mock.calls[0][0]).toMatchObject({ next_role: "ap", completed_roles: [] });
   expect(api.applyLinkConfiguration).not.toHaveBeenCalled();
-  await user.click(screen.getByRole("button", { name: "2. Dados do enlace" }));
+  await user.click(screen.getByRole("button", { name: "Editar dados" }));
   expect(screen.queryByRole("button", { name: "Criar backup e aplicar" })).toBeNull();
 });
 
@@ -148,11 +148,29 @@ test("visual channel choices retain the detected width and only prepare a review
   const user = userEvent.setup();
   render(<RadioLink connection={connection} device={{ ...demoDevice({ host: "demo" }), demo_mode: false }} {...callbacks()} />);
   await user.click(screen.getByRole("button", { name: "Ajustar somente este rádio" }));
+  expect(screen.getByText("Canal e portas").closest("details").open).toBe(false);
+  await user.click(screen.getByText("Canal e portas"));
   expect(screen.getByRole("radio", { name: "20 MHz" }).checked).toBe(true);
   await user.click(screen.getByRole("radio", { name: "20/40 MHz" }));
   await user.click(screen.getByRole("button", { name: "Revisar alterações" }));
   await screen.findByRole("heading", { name: "Revise antes de confirmar" });
   expect(api.previewLinkConfiguration.mock.lastCall[1].channel_width).toBe("20/40mhz");
+  expect(api.applyLinkConfiguration).not.toHaveBeenCalled();
+});
+
+test("the pair path keeps the AP role when choosing another Wi-Fi interface", async () => {
+  const user = userEvent.setup();
+  const device = { ...demoDevice({ host: "demo" }), demo_mode: false };
+  device.wifi_interfaces = [...device.wifi_interfaces, { ...device.wifi_interfaces[0], name: "wifi2", ssid: "SEGUNDA-REDE" }];
+  render(<RadioLink connection={connection} device={device} {...callbacks()} />);
+  expect(screen.queryByRole("group", { name: "Função do rádio" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Configurar o AP primeiro" }));
+  expect(screen.getByRole("heading", { name: "Ajustar AP" })).toBe(document.activeElement);
+  await user.selectOptions(screen.getByLabelText("Interface Wi-Fi a configurar"), "wifi2");
+  await user.type(screen.getByLabelText("Senha do enlace"), "enlace-campo");
+  await user.click(screen.getByRole("button", { name: "Revisar alterações" }));
+  await screen.findByRole("heading", { name: "Revise antes de confirmar" });
+  expect(api.previewLinkConfiguration.mock.lastCall[1]).toMatchObject({ role: "ap", wifi_interface: "wifi2" });
   expect(api.applyLinkConfiguration).not.toHaveBeenCalled();
 });
 
@@ -333,7 +351,7 @@ test.each(["pair", "multipoint"])("guided %s setup carries verified AP settings 
     await user.click(screen.getByRole("button", { name: "Criar backup e aplicar" }));
     if (!index) {
       await user.click(await screen.findByRole("button", { name: "Desconectar AP e configurar Station" }));
-      await user.click(screen.getByRole("button", { name: "Continuar para os dados do enlace" }));
+      await user.click(screen.getByRole("button", { name: "Continuar" }));
       expect(screen.getByLabelText("IP de gerenciamento").value).toBe("192.0.2.11/24");
       expect(screen.getByLabelText("Nova senha WPA2 (opcional)").value).toBe("senha-do-enlace");
     }

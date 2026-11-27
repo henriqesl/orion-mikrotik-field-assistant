@@ -4,17 +4,21 @@
 .page--radios {
   --radio-radius: 12px;
   --radio-inset: #f7f9fc;
-  width: min(1240px, calc(100% - 2.5rem));
+  width: min(1080px, calc(100% - 2.5rem));
   padding-top: 1.5rem;
 }
-.page--radios .app-header { margin-bottom: 1.25rem; padding-bottom: 1.25rem; }
-.page--radios .brand-mark { width: 3rem; height: 3rem; border-radius: 10px; box-shadow: none; }
-.page--radios .brand-mark img { width: 2.2rem; height: 2.2rem; }
-.page--radios h1 { font-size: 1.75rem; }
+.page--radios .app-header { margin-bottom: 1rem; padding-bottom: 1rem; }
+.radio-brand, .radio-icon-label { display: inline-flex; align-items: center; gap: 0.55rem; }
+.radio-brand { font-size: 1.25rem; letter-spacing: -0.035em; }
+.radio-brand > .orion-icon, .radio-icon-label > .orion-icon { color: var(--color-primary); }
 .page--radios h2 { font-size: 1.2rem; letter-spacing: -0.025em; margin-bottom: 0.35rem; }
 .page--radios h3 { font-size: 1rem; color: var(--color-text); }
 .page--radios .card-kicker { font-size: 0.65rem; letter-spacing: 0.12em; }
-.page--radios .tagline { font-size: 0.78rem; }
+.page--radios .app-header-actions { margin-left: auto; }
+.page--radios .sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; white-space: nowrap; clip-path: inset(50%); border: 0;
+}
 .page--radios .workspace, .page--radios .tab-panel { gap: 1rem; }
 .page--radios :is(.connection-form, .configuration-card, .device-card, .alignment-card, .diagnostic-card),
 .radio-overview, .radio-validation {
@@ -48,8 +52,12 @@
 :where(.page--radios) button:disabled { cursor: not-allowed; opacity: 0.55; }
 .page--radios button:has(> .orion-icon) { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; }
 .page--radios button { border-radius: 8px; }
+.page--radios :is(.primary-button, .secondary-button, .danger-button, .global-disconnect-button) { font-size: 0.85rem; font-weight: 700; }
+.page--radios .lan-device__actions .orion-icon { width: 14px; height: 14px; }
 .page--radios :is(button, input, select, summary):focus-visible { outline: 2px solid var(--color-signal); outline-offset: 3px; }
 .page--radios :is(input, select) { min-height: 2.8rem; border-radius: 8px; }
+.page--radios input:is([type="radio"], [type="checkbox"]) { min-height: 0; }
+.page--radios .workspace-tab:focus-visible { outline-offset: -3px; }
 .page--radios .section-heading { margin-bottom: 1rem; }
 .page--radios .demo-banner { padding: 0.65rem 1rem; font-size: 0.78rem; }
 .page--radios .monitoring-bar { padding: 0.85rem; border-radius: 8px; }
@@ -58,8 +66,6 @@
 .page--radios .traffic-monitor { border-radius: 8px; }
 .page--radios :is(.traffic-values, .ping-metrics, .peer-metrics) > :is(article, div) { border-radius: 8px; }
 .page--radios .configuration-grid { gap: 1rem; }
-.page--radios .configuration-current-banner { padding: 0.75rem 1rem; border-radius: 8px; }
-.page--radios .configuration-current-banner strong { font-size: 0.78rem; font-weight: 500; }
 .page--radios .field-profile-grid { gap: 0.75rem; }
 .page--radios .field-profile { border-radius: 10px; padding: 1rem; }
 .page--radios .field-profile > .orion-icon { width: 26px; height: 26px; margin-bottom: 0.35rem; color: var(--color-signal); }
@@ -71,22 +77,21 @@
 .page--radios .change-list article { border-radius: 8px; }
 .page--radios .alignment-peer { border-radius: 10px; }
 .page--radios .alignment-values strong { font-family: var(--font-data); font-size: 1.15rem; }
-.page--radios .connection-form { max-width: 960px; width: 100%; margin-inline: auto; }
-.radio-access-steps {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem;
-  list-style: none; margin: 0 0 1.25rem; padding: 0;
-}
-.radio-access-steps li { display: flex; gap: 0.65rem; align-items: center; padding: 0.85rem; background: var(--radio-inset); border: 1px solid var(--color-line); border-radius: 8px; font-size: 0.8rem; }
-.radio-access-steps .orion-icon { color: var(--color-signal); }
+.page--radios .connection-form { max-width: 760px; width: 100%; margin-inline: auto; }
+.page--radios .lan-discovery > header > div { min-width: 0; }
+.page--radios .connection-form > .connection-fields > .primary-button { margin-top: 0.8rem; }
+.page--radios .advanced-options summary span:has(.orion-icon) { display: inline-flex; align-items: center; gap: 0.5rem; }
+.radio-access-tip { display: flex; gap: 0.55rem; align-items: center; margin: 0 0 1rem; font-size: 0.85rem; }
+.radio-access-tip > .orion-icon { color: var(--color-primary); }
 .radio-overview > header, .radio-overview > footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .radio-overview__status { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--color-signal); }
 .radio-status-dot { width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; background: currentColor; }
 .radio-overview__status[data-state="unknown"], .radio-validation [data-state="unknown"] { color: var(--color-text-secondary); }
 .radio-overview__status[data-state="pending"], .radio-validation [data-state="pending"] { color: var(--color-warning); }
-.radio-topology { display: grid; grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1.5fr); align-items: center; margin: 1.5rem 0; }
-.radio-local-node { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.5rem 1rem; min-width: 0; }
-.radio-node-icon { display: grid; place-items: center; width: 72px; height: 72px; border: 1px solid var(--color-line-strong); border-radius: 18px; color: var(--color-signal); background: var(--radio-inset); margin-bottom: 1rem; }
-.radio-node-icon .orion-icon { width: 38px; height: 38px; }
+.radio-topology { display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1.3fr); align-items: center; margin: 1.1rem 0; }
+.radio-local-node { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1rem; min-width: 0; }
+.radio-node-icon { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--color-line); border-radius: 10px; color: var(--color-signal); background: var(--radio-inset); margin-bottom: 0.6rem; }
+.radio-node-icon .orion-icon { width: 26px; height: 26px; }
 .radio-node-label { font-size: 0.68rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .radio-local-node h3 { margin: 0.35rem 0; font-size: 1.15rem; overflow-wrap: anywhere; }
 .radio-local-node p { margin: 0 0 0.5rem; font-size: 0.8rem; color: var(--color-text-secondary); }
@@ -110,7 +115,6 @@
 .radio-empty-peer { display: grid; justify-items: center; gap: 0.65rem; padding: 1.5rem 1rem; border: 1px dashed var(--color-line-strong); border-radius: 10px; text-align: center; color: var(--color-text-secondary); }
 .radio-empty-peer > .orion-icon { width: 32px; height: 32px; color: var(--color-text-muted); }
 .radio-empty-peer strong { font-size: 0.85rem; }
-.radio-empty-peer span { font-size: 0.75rem; }
 .radio-overview__interfaces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
 .radio-overview__interfaces > div { border: 1px solid var(--color-line); border-radius: 10px; padding: 1rem; }
 .radio-interface-name { display: flex; align-items: center; gap: 0.55rem; font-size: 0.8rem; color: var(--color-text); }
@@ -120,8 +124,9 @@
 .radio-overview__interfaces dt { font-size: 0.65rem; color: var(--color-text-muted); margin-bottom: 0.3rem; }
 .radio-overview__interfaces dd { font-size: 0.8rem; color: var(--color-text); margin: 0; overflow-wrap: anywhere; }
 .radio-overview > footer { padding-top: 1rem; border-top: 1px solid var(--color-line); }
-.radio-overview > footer > div { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.page--radios .radio-overview .primary-button { margin-top: 0; box-shadow: none; }
+.radio-overview > footer > div { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-left: auto; }
+.radio-overview__hint { margin: 0; font-size: 0.8rem; flex: 1 1 16rem; }
+.page--radios :is(.radio-overview, .radio-flow-actions) .primary-button { margin-top: 0; box-shadow: none; }
 .radio-inline-help { font-size: 0.8rem; color: var(--color-text-secondary); }
 .radio-inline-help summary { cursor: pointer; padding: 0.5rem 0; }
 .radio-inline-help summary .orion-icon { width: 16px; height: 16px; margin-right: 0.35rem; vertical-align: middle; }
@@ -131,40 +136,61 @@
 .radio-technical-details > summary .orion-icon { margin-right: 0.5rem; vertical-align: middle; }
 .radio-technical-details[open] > summary { margin-bottom: 1rem; }
 .radio-check-count { display: inline-block; margin-left: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 5px; background: rgb(243 181 68 / 8%); color: var(--color-warning); font-size: 0.7rem; }
-.radio-steps { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.25rem 0; }
-.radio-steps button { flex: 1 1 180px; font-size: 0.8rem; }
-.radio-steps [aria-current="step"] { border-color: var(--color-signal); color: var(--color-signal); background: rgb(53 208 226 / 5%); }
+.radio-steps {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem;
+  border: 1px solid var(--color-line); border-radius: 8px; background: var(--radio-inset);
+  list-style: none; margin: 0 0 1.25rem; padding: 0.3rem;
+}
+.radio-steps li { display: flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.5rem 0.25rem; font-size: 0.8rem; color: var(--color-text-muted); }
+.radio-steps .orion-icon { width: 16px; height: 16px; }
+.radio-steps [aria-current="step"] { color: var(--color-primary); background: #eaf1fe; font-weight: 750; border-radius: 6px; }
+.radio-role-fields:not([hidden]) { display: grid; gap: 0.8rem; margin-bottom: 1rem; }
+.radio-role-fields .role-selector { margin-bottom: 0; }
+.radio-role-summary, .radio-interface-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin: 0; font-size: 0.8rem; }
+.radio-role-summary strong, .radio-interface-summary strong { color: var(--color-text); }
+.radio-role-summary > .orion-icon, .radio-interface-summary > .orion-icon { color: var(--color-primary); }
+.radio-flow-actions, .radio-review-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.15rem; }
+.radio-options { border: 1px solid var(--color-line); background: var(--radio-inset); border-radius: 8px; }
+.radio-options--channel { margin-top: 1rem; }
+.radio-options > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; padding: 0.75rem 0.85rem; cursor: pointer; font-size: 0.85rem; font-weight: 650; list-style: none; }
+.radio-options > summary::-webkit-details-marker { display: none; }
+.radio-options > summary small { margin-left: auto; color: var(--color-text-muted); font-weight: 500; }
+.radio-options > summary::after {
+  content: ""; display: inline-block; width: 0.4rem; height: 0.4rem;
+  border: solid var(--color-text-muted); border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg); margin: -0.25rem 0.25rem 0 auto;
+}
+.radio-options > summary:has(small)::after { margin-left: 0.25rem; }
+.radio-options[open] > summary::after { transform: rotate(225deg); margin-top: 0.2rem; }
+.radio-options > :is(.ap-selector, .configuration-grid) { margin: 0; padding: 0.85rem; border: 0; border-top: 1px solid var(--color-line); border-radius: 0; }
+.radio-options > .network-options { margin: 0.5rem 0.85rem 0.85rem; }
+.radio-role-fields .section-heading .card-kicker { display: none; }
 .configuration-form[hidden] { display: none; }
-.radio-validation__steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: 1.25rem 0 0.5rem; }
-.radio-validation__steps > div { border: 1px solid var(--color-line); border-radius: 10px; padding: 1rem; background: var(--radio-inset); }
-.radio-validation__steps > div > .orion-icon { color: var(--color-signal); width: 24px; height: 24px; }
-.radio-validation__steps h3 { margin: 0.6rem 0 0.35rem; font-size: 0.85rem; }
-.radio-validation__steps :is(strong, span) { font-size: 0.75rem; font-weight: 500; }
-.radio-validation footer { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+.radio-validation__heading { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.radio-validation__heading h2 { display: flex; }
+.radio-validation footer { display: flex; align-items: start; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.45rem; }
+.radio-validation footer details { flex: 1 1 14rem; }
 .radio-validation [data-state="detected"] { color: var(--color-signal); }
 .radio-validation__session { border-bottom: 1px solid var(--color-line); padding-bottom: 1rem; margin-top: 1rem; }
 .radio-validation__session p { color: var(--color-text-secondary); font-size: 0.8rem; }
 .radio-validation__targets { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.radio-ping-details { border-top: 1px solid var(--color-line); }
+.radio-ping-details > summary { cursor: pointer; padding: 0.8rem 1rem; font-size: 0.82rem; }
+.radio-ping-details > summary .orion-icon { color: var(--color-primary); margin-right: 0.35rem; }
 @media (max-width: 760px) {
   .page--radios { width: calc(100% - 1.25rem); padding-top: 1rem; }
   .page--radios :is(.connection-form, .configuration-card, .device-card, .alignment-card, .diagnostic-card), .radio-overview, .radio-validation { padding: 1rem; }
   .page--radios .app-header { flex-direction: row; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
-  .page--radios .tagline { display: none; }
-  .page--radios .app-header-actions { gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+  .page--radios .app-header-actions { width: auto; flex-direction: row; flex-wrap: wrap; gap: 0.5rem; }
   .page--radios .workspace-tab { padding: 0.6rem 0.3rem; gap: 0.35rem; font-size: 0.75rem; }
   .radio-topology { grid-template-columns: 1fr; gap: 0.75rem; }
   .radio-local-node { padding: 0.75rem; }
   .radio-link-line { width: 100%; max-width: 120px; justify-self: center; }
-  .radio-access-steps { gap: 0.4rem; }
-  .radio-access-steps li { flex-direction: column; text-align: center; padding: 0.75rem 0.4rem; font-size: 0.7rem; }
-  .radio-validation__steps { grid-template-columns: 1fr; }
-  .radio-validation__steps > div { display: grid; grid-template-columns: 24px 1fr; gap: 0.3rem 0.75rem; align-items: center; }
-  .radio-validation__steps h3 { margin: 0; }
-  .radio-validation__steps :is(strong, span) { grid-column: 2; }
+  .page--radios .link-scenario-selector .field-profile-grid { grid-template-columns: 1fr; }
+  .page--radios .alignment-values--session { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 400px) {
-  .page--radios .brand-name span { display: none; }
-  .page--radios .brand-mark { display: none; }
+  .radio-brand { font-size: 1.05rem; }
   .radio-overview__peers > li { grid-template-columns: 1fr; }
   .radio-overview__interfaces dl { grid-template-columns: 1fr; }
 }

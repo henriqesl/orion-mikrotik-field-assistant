@@ -157,10 +157,12 @@ function DeviceSummary({
     <section className="device-card" aria-labelledby="device-title">
       <div className="section-heading">
         <div>
-          <p className="card-kicker">Dados reais do RouterOS</p>
-          <h2 id="device-title">{compact ? "Monitoramento" : "Equipamento identificado"}</h2>
+          {!compact && <p className="card-kicker">Dados reais do RouterOS</p>}
+          <h2 id="device-title" className={compact ? "radio-icon-label" : undefined}>
+            {compact && <Icon name="device" />}{compact ? "Dados do rádio" : "Equipamento identificado"}
+          </h2>
         </div>
-        <span className={monitoringError ? "preview-badge" : "success-badge"}>{monitoringError ? "Leitura anterior" : "Conectado"}</span>
+        {!compact && <span className={monitoringError ? "preview-badge" : "success-badge"}>{monitoringError ? "Leitura anterior" : "Conectado"}</span>}
       </div>
 
       <div className="monitoring-bar" aria-live="polite">
@@ -235,7 +237,7 @@ function DeviceSummary({
         </div>
       )}
 
-      {compact && <TrafficMonitor connection={connection} device={device} enabled={isActive && !monitoringError} />}
+      {compact && <TrafficMonitor connection={connection} device={device} enabled={isActive && !monitoringError} compact />}
       <Details className={compact ? "radio-technical-details" : "device-details-expanded"}>
       {compact && <summary><Icon name="settings" /> Dados técnicos e diagnóstico
         {pendingChecks > 0 && <span className="radio-check-count">{pendingChecks} {pendingChecks === 1 ? "item para conferir" : "itens para conferir"}</span>}

@@ -8,7 +8,7 @@ Tenha usuário e senha do RouterOS, nomes dos equipamentos, plano de IPs e dados
 
 ## Acessar o primeiro rádio
 
-Abra o ORION, confira o equipamento encontrado e clique em **Usar no ORION**. Informe as credenciais. Se souber o IP, também pode digitá-lo diretamente.
+Abra o ORION, confira o equipamento encontrado e clique em **Usar IP**. Informe usuário e senha e clique em **Conectar**. Se souber o IP, pode digitá-lo diretamente.
 
 **IP não anunciado** não significa necessariamente ausência de IP. Se não houver um endereço conhecido, use **Preparar por MAC**: informe as credenciais, selecione a placa de rede do computador e confira a porta do MikroTik e o IP proposto. Clique em **Verificar configuração atual**, revise as alterações, marque a confirmação e use **Aplicar IP e conectar**.
 
@@ -18,19 +18,19 @@ A porta redirecionada do WinBox não substitui a porta da API. Para acesso remot
 
 ## Configurar o AP
 
-Na aba **Equipamento**, confira modelo e interfaces. Abra **Enlace**, mantenha **Par de rádios** e clique em **Configurar o AP primeiro**. Para várias Stations, escolha **AP com várias Stations** antes de continuar.
+Na aba **Rádio**, confirme o equipamento. Abra **Configurar**, mantenha **Par de rádios** e clique em **Configurar o AP primeiro**. Para várias Stations, escolha **AP com várias Stations**.
 
-Preencha nome, SSID e senha do enlace. Confira frequência, largura do canal, país, portas cabeadas, bridge e IP de gerenciamento. Use parâmetros definidos para a instalação; configurações complexas devem ser revisadas pelo responsável.
+Confira nome, SSID, senha e IP do rádio. Abra **Canal e portas** para conferir frequência, largura, país e portas cabeadas conforme o plano da instalação. Ajustes complexos ficam com o responsável.
 
 Clique em **Revisar alterações**, confira cada mudança e digite `APLICAR`. Aguarde o backup, a aplicação e a releitura. Só use **Desconectar AP e configurar Station** depois da conferência dos campos.
 
 ## Configurar a Station
 
-Mantenha o AP energizado e conecte o computador por cabo à Station. Acesse-a pelo ORION e abra **Enlace**. A sessão reaproveita SSID e senha do AP; confira o nome e o endereço deste segundo rádio.
+Mantenha o AP energizado e conecte o computador por cabo à Station. Acesse-a pelo ORION, abra **Configurar** e clique em **Continuar**. A sessão reaproveita SSID e senha do AP; confira o nome e o endereço deste rádio.
 
 Um IP existente pode ser preservado. Se houver uma sugestão, confirme se está livre. AP e Station precisam de endereços exclusivos; para comunicação direta por IP, use endereçamento compatível. Se o ORION indicar redes diferentes, confirme o roteamento com o responsável.
 
-Se precisar localizar o AP, confirme o acesso por cabo antes de **Buscar APs**: a busca pode interromper o Wi-Fi. No driver `wireless`, **Selecionar e fixar** prepara o lock pelo MAC. Nos drivers `wifi`/`wifiwave2`, este fluxo não aplica lock por BSSID; use SSID e senha exclusivos e confira o MAC associado.
+Se precisar localizar o AP, abra **Buscar AP** e confirme o acesso por cabo antes da busca: ela pode interromper o Wi-Fi. No driver `wireless`, **Selecionar e fixar** prepara o lock pelo MAC. Em `wifi`/`wifiwave2`, use SSID e senha exclusivos e confira o MAC associado; este fluxo não aplica lock por BSSID.
 
 Revise e aplique. A sessão só avança após a releitura dos campos. Para multiponto, use **Desconectar e configurar outra Station** e repita com um IP exclusivo. Ao terminar, clique em **Concluir sessão e abrir os testes**.
 

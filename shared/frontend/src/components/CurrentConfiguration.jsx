@@ -1,8 +1,8 @@
-function CurrentConfiguration({ items = [] }) {
+function CurrentConfiguration({ items = [], initiallyOpen = true }) {
   if (!items.length) return null;
 
   return (
-    <details className="current-configuration" open>
+    <details className="current-configuration" open={initiallyOpen}>
       <summary>
         <span>Configuração atual detectada</span>
         <small>{items.length} {items.length === 1 ? "item" : "itens"}</small>
